@@ -1,21 +1,24 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Il2Cpp;
-using Il2CppTLD.Gear;
 
 namespace SafehouseLedger;
 
 internal static class NotesWriter
 {
-    private static readonly GearType[] CategoryOrder =
+    private static readonly LedgerCategory[] CategoryOrder =
     {
-        GearType.Tool,
-        GearType.Firestarting,
-        GearType.FirstAid,
-        GearType.Food,
-        GearType.Clothing,
-        GearType.Material,
-        GearType.Other,
+        LedgerCategory.WeaponsAndAmmo,
+        LedgerCategory.ToolsAndRepair,
+        LedgerCategory.CookingAndLighting,
+        LedgerCategory.FirestartingAndFuel,
+        LedgerCategory.WaterAndDrinks,
+        LedgerCategory.Food,
+        LedgerCategory.FirstAid,
+        LedgerCategory.Clothing,
+        LedgerCategory.HidesAndMaterials,
+        LedgerCategory.Other,
+        LedgerCategory.Ruined,
     };
 
     public static void WriteBaseNote(BaseRecord baseRecord, BaseScanResult scan, string previousName = null)
@@ -94,9 +97,20 @@ internal static class NotesWriter
 
         TimeOfDay tod = GameManager.GetTimeOfDayComponent();
         int day = tod != null ? tod.GetDayNumber() : 1;
-        sb.AppendLine($"Updated: Day {day} | {scan.TotalItemEntries} items ({scan.TotalWeightKg:0.#} kg)");
 
         Settings settings = Settings.Instance;
+        if (settings.ShowSummaryHeader)
+        {
+            sb.AppendLine($"Updated: Day {day} | {scan.TotalItemEntries:N0} items | {scan.TotalWeightKg:0.#} kg");
+            string summary = BuildSummaryLine(scan);
+            if (!string.IsNullOrEmpty(summary))
+                sb.AppendLine(summary);
+        }
+        else
+        {
+            sb.AppendLine($"Updated: Day {day} | {scan.TotalItemEntries:N0} items ({scan.TotalWeightKg:0.#} kg)");
+        }
+
         if (scan.Combined.Count == 0)
         {
             sb.AppendLine("(No stored or placed items found)");
@@ -106,7 +120,7 @@ internal static class NotesWriter
             switch (settings.Layout)
             {
                 case ListingLayout.Combined:
-                    AppendItemDictionary(sb, scan.Combined, settings.GroupByCategory);
+                    AppendItemDictionary(sb, scan.Combined, settings);
                     break;
 
                 case ListingLayout.ContainersVsFloor:
@@ -114,13 +128,13 @@ internal static class NotesWriter
                     {
                         sb.AppendLine();
                         sb.AppendLine("== Containers ==");
-                        AppendItemDictionary(sb, scan.ContainerItems, settings.GroupByCategory);
+                        AppendItemDictionary(sb, scan.ContainerItems, settings);
                     }
                     if (scan.LooseItems.Count > 0)
                     {
                         sb.AppendLine();
                         sb.AppendLine("== Placed / Floor ==");
-                        AppendItemDictionary(sb, scan.LooseItems, settings.GroupByCategory);
+                        AppendItemDictionary(sb, scan.LooseItems, settings);
                     }
                     break;
 
@@ -129,13 +143,13 @@ internal static class NotesWriter
                     {
                         sb.AppendLine();
                         sb.AppendLine($"== {group.Title} ==");
-                        AppendItemDictionary(sb, group.Items, settings.GroupByCategory);
+                        AppendItemDictionary(sb, group.Items, settings);
                     }
                     if (scan.LooseItems.Count > 0)
                     {
                         sb.AppendLine();
                         sb.AppendLine("== Placed / Floor ==");
-                        AppendItemDictionary(sb, scan.LooseItems, settings.GroupByCategory);
+                        AppendItemDictionary(sb, scan.LooseItems, settings);
                     }
                     break;
             }
@@ -145,53 +159,97 @@ internal static class NotesWriter
         return sb.ToString();
     }
 
+    private static string BuildSummaryLine(BaseScanResult scan)
+    {
+        var parts = new List<string>(3);
+        if (scan.TotalWaterLiters > 0.01f)
+            parts.Add($"Water: {scan.TotalWaterLiters:0.##} L");
+        if (scan.TotalFuelLiters > 0.01f)
+            parts.Add($"Fuel: {scan.TotalFuelLiters:0.##} L");
+        if (scan.TotalFoodCalories >= 1f)
+            parts.Add($"Food: {(int)Math.Round(scan.TotalFoodCalories):N0} kcal");
+
+        return parts.Count > 0 ? string.Join(" | ", parts) : string.Empty;
+    }
+
     private static void AppendItemDictionary(
         StringBuilder sb,
         Dictionary<string, AggregatedItem> items,
-        bool groupByCategory)
+        Settings settings)
     {
-        if (!groupByCategory)
+        if (!settings.GroupByCategory)
         {
-            foreach (AggregatedItem item in items.Values.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase))
-                sb.AppendLine(item.FormatLine());
+            var normal = SortItems(items.Values.Where(i => i.Category != LedgerCategory.Ruined), settings.SortMode);
+            var ruined = SortItems(items.Values.Where(i => i.Category == LedgerCategory.Ruined), settings.SortMode);
+
+            AppendGroup(sb, null, normal, settings.LineStyle);
+            if (ruined.Count > 0)
+                AppendGroup(sb, "Ruined", ruined, settings.LineStyle);
             return;
         }
 
-        foreach (GearType category in CategoryOrder)
+        foreach (LedgerCategory category in CategoryOrder)
         {
-            var group = items.Values
-                .Where(i => NormalizeCategory(i.Category) == category)
-                .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
+            var group = SortItems(items.Values.Where(i => i.Category == category), settings.SortMode);
             if (group.Count == 0)
                 continue;
 
-            sb.AppendLine($"[{GetCategoryLabel(category)}]");
-            foreach (AggregatedItem item in group)
-                sb.AppendLine(item.FormatLine());
+            AppendGroup(sb, GetCategoryLabel(category), group, settings.LineStyle);
         }
     }
 
-    private static GearType NormalizeCategory(GearType type) => type switch
+    private static void AppendGroup(
+        StringBuilder sb,
+        string header,
+        List<AggregatedItem> items,
+        ItemLineStyle style)
     {
-        GearType.Food => GearType.Food,
-        GearType.Clothing => GearType.Clothing,
-        GearType.Material => GearType.Material,
-        GearType.Tool => GearType.Tool,
-        GearType.FirstAid => GearType.FirstAid,
-        GearType.Firestarting => GearType.Firestarting,
-        _ => GearType.Other,
+        if (items.Count == 0)
+            return;
+
+        if (style == ItemLineStyle.Compact)
+        {
+            string joined = string.Join(", ", items.Select(i => i.Format(ItemLineStyle.Compact)));
+            sb.AppendLine(string.IsNullOrEmpty(header) ? joined : $"[{header}] {joined}");
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(header))
+            sb.AppendLine($"[{header}]");
+
+        foreach (AggregatedItem item in items)
+            sb.AppendLine(item.Format(style));
+    }
+
+    private static List<AggregatedItem> SortItems(IEnumerable<AggregatedItem> source, ItemSortMode mode) => mode switch
+    {
+        ItemSortMode.QuantityDescending => source
+            .OrderByDescending(i => i.IsWater ? i.Liters : i.Count)
+            .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList(),
+
+        ItemSortMode.WeightDescending => source
+            .OrderByDescending(i => i.WeightKg)
+            .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList(),
+
+        _ => source
+            .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList(),
     };
 
-    private static string GetCategoryLabel(GearType category) => category switch
+    private static string GetCategoryLabel(LedgerCategory category) => category switch
     {
-        GearType.Tool => "Tools",
-        GearType.Firestarting => "Firestarting",
-        GearType.FirstAid => "First Aid",
-        GearType.Food => "Food & Water",
-        GearType.Clothing => "Clothing",
-        GearType.Material => "Materials",
+        LedgerCategory.WeaponsAndAmmo => "Weapons & Ammo",
+        LedgerCategory.ToolsAndRepair => "Tools & Repair",
+        LedgerCategory.CookingAndLighting => "Cooking & Lighting",
+        LedgerCategory.FirestartingAndFuel => "Firestarting & Fuel",
+        LedgerCategory.WaterAndDrinks => "Water & Drinks",
+        LedgerCategory.Food => "Food",
+        LedgerCategory.FirstAid => "First Aid",
+        LedgerCategory.Clothing => "Clothing",
+        LedgerCategory.HidesAndMaterials => "Hides, Gut & Materials",
+        LedgerCategory.Ruined => "Ruined",
         _ => "Other",
     };
 

@@ -24,11 +24,10 @@ Your base's name, region/location, day updated, total item count & weight, and c
 
 - **Containers + Placed / Floor Items**: Scans both searched containers (lockers, cabinets, drawers, fridges, safes, rock caches, travois) and loose/placed gear on floors, tables, and shelves.
 - **Live Automatic Updates**: Whenever you pick up, drop, place, store, take, craft, repair, or consume items at a registered base—or close a container, open your Journal, save, or exit the building—your Notes section refreshes automatically.
-- **Smart Item Aggregation**:
-  - Combines stackable items using unit counts (e.g., sticks, matches, ammunition).
-  - Sums water volumes in liters separated by **Potable** vs **Unsafe** water.
-  - Shows item counts and liters for liquid containers (e.g., Jerry Cans, Lantern Fuel).
-  - Optionally displays average condition percentages.
+- **Smart Survival Categories**: Automatically organizes items into `[Weapons & Ammo]`, `[Tools & Repair]`, `[Cooking & Lighting]`, `[Firestarting & Fuel]`, `[Water & Drinks]`, `[Food]`, `[First Aid]`, `[Clothing]`, `[Hides, Gut & Materials]`, `[Other]`, and `[Ruined]`.
+- **Summary Header**: Displays total **Water (L)**, **Fuel (L)**, **Food (kcal)**, item count, and **Weight (kg)** at the top of every base's ledger.
+- **Ruined Section & Variant Merging**: Separates ruined items into `[Ruined]` at the bottom (or hides/keeps them inline) and merges dynamic fuel/variant suffixes (e.g. Storm Lanterns at 0%/10%/99% fuel) into a single clean line.
+- **Sorting & Formatting Options**: Sort by Alphabetical, Quantity (High → Low), or Weight (Heavy → Light), and format lines as Quantity-First (`3x Hacksaw`), Standard (`- Hacksaw x3`), or Compact (comma-separated per category).
 - **Multi-Region & Safe for Manual Notes**: Each base is stored inside its own `=== [Base: ...] ===` block, preserving your personal notes and every other region's bases.
 - **No Unsearched Loot Spoilers**: Unopened/unpopulated containers are skipped by default until you search them.
 - **Per-Save Isolation**: Base registrations are stored per save slot (`UserData/SafehouseLedger/bases.json`), so separate survival runs stay cleanly separated.
@@ -70,7 +69,12 @@ Once a base is registered:
 | **Auto-Update Debounce (Seconds)** | `0.5` | Delay after item changes before rewriting Notes (reduces churn during bulk transfers). |
 | **Show HUD Toast on Manual Update** | `On` | Displays a HUD message when registering, renaming, or removing a base. |
 | **Itemised Layout** | `Combined` | Choose `Combined` (single list), `Containers vs Floor` (two sections), or `By Container` (each locker/container listed separately + floor items). |
-| **Group Items by Category** | `On` | Groups items under `Tools`, `Firestarting`, `First Aid`, `Food & Water`, `Clothing`, `Materials`, and `Other`. |
+| **Group Items by Category** | `On` | Groups items into survival categories (`Weapons & Ammo`, `Tools & Repair`, `Cooking & Lighting`, etc.). |
+| **Sort Items By** | `Alphabetical` | Sort within categories by `Alphabetical`, `Quantity (High to Low)`, or `Weight (Heavy to Light)`. |
+| **Line Formatting Style** | `Quantity First` | Format lines as `Quantity First (3x Item)`, `Standard (- Item x3)`, or `Compact (Comma-Separated)`. |
+| **Ruined Items** | `Separate [Ruined] Section` | Place ruined items in a `[Ruined]` section at the bottom, keep inline, or hide them. |
+| **Show Base Summary Header** | `On` | Shows total Water (L), Fuel (L), Food (kcal), and Weight (kg) at the top of each base's ledger. |
+| **Merge Fuel / Variant Suffixes** | `On` | Merges items with dynamic suffixes (e.g. Storm Lantern fuel %) into one line. |
 | **Include Loose / Floor Items** | `On` | Scans items placed or dropped outside containers. |
 | **Include Containers** | `On` | Scans lockers, drawers, cabinets, safes, rock caches, travois, etc. |
 | **Include Unsearched Containers** | `Off` | When off, unopened containers are skipped so unsearched loot is not spoiled. |

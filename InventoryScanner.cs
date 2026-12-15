@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Il2Cpp;
 using Il2CppTLD.BigCarry;
 using Il2CppTLD.Gear;
@@ -6,10 +7,26 @@ using UnityEngine;
 
 namespace SafehouseLedger;
 
+internal enum LedgerCategory
+{
+    WeaponsAndAmmo = 0,
+    ToolsAndRepair = 1,
+    CookingAndLighting = 2,
+    FirestartingAndFuel = 3,
+    WaterAndDrinks = 4,
+    Food = 5,
+    FirstAid = 6,
+    Clothing = 7,
+    HidesAndMaterials = 8,
+    Other = 9,
+    Ruined = 10,
+}
+
 internal sealed class AggregatedItem
 {
     public string Name { get; }
-    public GearType Category { get; }
+    public LedgerCategory Category { get; }
+    public bool IsWater { get; }
     public int Count { get; set; }
     public float Liters { get; set; }
     public bool HasLiquid { get; set; }
@@ -17,10 +34,11 @@ internal sealed class AggregatedItem
     public float ConditionSum { get; set; }
     public int ConditionCount { get; set; }
 
-    public AggregatedItem(string name, GearType category)
+    public AggregatedItem(string name, LedgerCategory category, bool isWater = false)
     {
         Name = name;
         Category = category;
+        IsWater = isWater;
     }
 
     public void Add(GearItem gi)
@@ -44,6 +62,19 @@ internal sealed class AggregatedItem
         {
             HasLiquid = true;
             Liters += Math.Max(0f, gi.m_LiquidItem.m_Liquid.ToQuantity(1f));
+            Count += 1;
+            TrackCondition(gi);
+            return;
+        }
+
+        if (gi.m_KeroseneLampItem != null)
+        {
+            float lampFuel = Math.Max(0f, gi.m_KeroseneLampItem.m_CurrentFuelLiters.ToQuantity(1f));
+            if (lampFuel > 0.001f || Settings.Instance.MergeVariants)
+            {
+                HasLiquid = true;
+                Liters += lampFuel;
+            }
             Count += 1;
             TrackCondition(gi);
             return;
@@ -73,24 +104,8 @@ internal sealed class AggregatedItem
         ConditionCount += 1;
     }
 
-    public string FormatLine()
+    public string Format(ItemLineStyle style)
     {
-        string qtyPart;
-        if (HasLiquid && Name.StartsWith("Water (", StringComparison.Ordinal))
-        {
-            qtyPart = $"{Liters:0.##} L";
-        }
-        else if (HasLiquid)
-        {
-            qtyPart = Liters > 0.001f
-                ? $"x{Count} ({Liters:0.##} L)"
-                : $"x{Count} (Empty)";
-        }
-        else
-        {
-            qtyPart = $"x{Count}";
-        }
-
         string condPart = string.Empty;
         if (Settings.Instance.ShowCondition && ConditionCount > 0)
         {
@@ -98,9 +113,30 @@ internal sealed class AggregatedItem
             condPart = $" [{avgPct}%]";
         }
 
-        return HasLiquid && Name.StartsWith("Water (", StringComparison.Ordinal)
-            ? $"- {Name}: {qtyPart}{condPart}"
-            : $"- {Name} {qtyPart}{condPart}";
+        if (IsWater)
+        {
+            return style switch
+            {
+                ItemLineStyle.QuantityFirst => $"{Liters:0.##} L {Name}{condPart}",
+                ItemLineStyle.Compact => $"{Name} {Liters:0.##} L{condPart}",
+                _ => $"- {Name}: {Liters:0.##} L{condPart}",
+            };
+        }
+
+        string liquidSuffix = string.Empty;
+        if (HasLiquid)
+        {
+            liquidSuffix = Liters > 0.001f
+                ? $" ({Liters:0.##} L)"
+                : " (Empty)";
+        }
+
+        return style switch
+        {
+            ItemLineStyle.QuantityFirst => $"{Count}x {Name}{liquidSuffix}{condPart}",
+            ItemLineStyle.Compact => $"{Name} x{Count}{liquidSuffix}{condPart}",
+            _ => $"- {Name} x{Count}{liquidSuffix}{condPart}",
+        };
     }
 }
 
@@ -124,10 +160,17 @@ internal sealed class BaseScanResult
 
     public int TotalItemEntries { get; set; }
     public float TotalWeightKg { get; set; }
+    public float TotalWaterLiters { get; set; }
+    public float TotalFuelLiters { get; set; }
+    public float TotalFoodCalories { get; set; }
 }
 
 internal static class InventoryScanner
 {
+    private static readonly Regex TrailingFuelRegex = new(@"\s*\(\d+%\s*Fuel\)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex TrailingRuinedRegex = new(@"\s*\(Ruined\)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex TrailingStackCountRegex = new(@"\s*\(\d+\)\s*$", RegexOptions.Compiled);
+
     public static BaseScanResult Scan(BaseRecord baseRecord)
     {
         var result = new BaseScanResult();
@@ -295,11 +338,15 @@ internal static class InventoryScanner
         if (gi.m_WaterSupply != null && gi.m_WaterSupply.m_VolumeInLiters.ToQuantity(1f) <= 0.001f)
             return;
 
-        (string key, string displayName, GearType category) = DescribeGearItem(gi);
+        bool isRuined = IsRuined(gi);
+        if (isRuined && Settings.Instance.RuinedItems == RuinedHandling.Hide)
+            return;
+
+        (string key, string displayName, LedgerCategory category, bool isWater) = DescribeGearItem(gi, isRuined);
 
         if (!target.TryGetValue(key, out AggregatedItem entry))
         {
-            entry = new AggregatedItem(displayName, category);
+            entry = new AggregatedItem(displayName, category, isWater);
             target[key] = entry;
         }
 
@@ -311,41 +358,196 @@ internal static class InventoryScanner
         {
             result.TotalItemEntries += Math.Max(0, entry.Count - beforeCount);
             result.TotalWeightKg += Math.Max(0f, entry.WeightKg - beforeWeight);
+            AccumulateSummaryTotals(gi, isRuined, result);
         }
     }
 
-    private static (string Key, string DisplayName, GearType Category) DescribeGearItem(GearItem gi)
+    private static void AccumulateSummaryTotals(GearItem gi, bool isRuined, BaseScanResult result)
     {
-        GearType category = gi.m_GearItemData != null ? gi.m_GearItemData.m_Type : GearType.Other;
+        if (gi.m_WaterSupply != null)
+        {
+            result.TotalWaterLiters += Math.Max(0f, gi.m_WaterSupply.m_VolumeInLiters.ToQuantity(1f));
+            return;
+        }
 
+        if (gi.m_LiquidItem != null && IsFuelLiquid(gi.m_LiquidItem))
+        {
+            result.TotalFuelLiters += Math.Max(0f, gi.m_LiquidItem.m_Liquid.ToQuantity(1f));
+        }
+
+        if (gi.m_KeroseneLampItem != null)
+        {
+            result.TotalFuelLiters += Math.Max(0f, gi.m_KeroseneLampItem.m_CurrentFuelLiters.ToQuantity(1f));
+        }
+
+        if (!isRuined && gi.m_FoodItem != null && !gi.m_FoodItem.m_IsDrink)
+        {
+            result.TotalFoodCalories += Math.Max(0f, gi.m_FoodItem.m_CaloriesRemaining);
+        }
+    }
+
+    private static bool IsRuined(GearItem gi)
+    {
+        if (gi.IsWornOut() || gi.m_WornOut)
+            return true;
+
+        string raw = gi.GetDisplayNameWithoutConditionForInventoryInterfaces();
+        return !string.IsNullOrEmpty(raw) && TrailingRuinedRegex.IsMatch(raw);
+    }
+
+    private static (string Key, string DisplayName, LedgerCategory Category, bool IsWater) DescribeGearItem(
+        GearItem gi,
+        bool isRuined)
+    {
         if (gi.m_WaterSupply != null)
         {
             string quality = gi.m_WaterSupply.m_WaterQuality == LiquidQuality.Potable
                 ? "Potable"
                 : "Unsafe";
             string name = $"Water ({quality})";
-            return ($"WATER|{quality}", name, GearType.Food);
+            return ($"WATER|{quality}", name, LedgerCategory.WaterAndDrinks, true);
         }
 
-        string displayName = gi.GetDisplayNameWithoutConditionForInventoryInterfaces();
-        if (string.IsNullOrWhiteSpace(displayName))
-            displayName = gi.DisplayName;
-        if (string.IsNullOrWhiteSpace(displayName))
-            displayName = gi.name.Replace("(Clone)", string.Empty).Trim();
+        string cleanName = ResolveCleanItemName(gi);
+        LedgerCategory category = isRuined && Settings.Instance.RuinedItems == RuinedHandling.SeparateSection
+            ? LedgerCategory.Ruined
+            : ClassifyItem(gi, cleanName);
 
-        string cleanName = displayName.Trim();
+        string key = $"{(int)category}|{cleanName}";
+        return (key, cleanName, category, false);
+    }
 
-        // Include insulated flask contents if any, while keeping identical flasks grouped.
+    private static string ResolveCleanItemName(GearItem gi)
+    {
+        string raw = null;
+        if (Settings.Instance.MergeVariants)
+            raw = gi.GetBasicDisplayNameForInventoryInterfaces();
+
+        if (string.IsNullOrWhiteSpace(raw))
+            raw = gi.GetDisplayNameWithoutConditionForInventoryInterfaces();
+        if (string.IsNullOrWhiteSpace(raw))
+            raw = gi.DisplayName;
+        if (string.IsNullOrWhiteSpace(raw))
+            raw = gi.name.Replace("(Clone)", string.Empty);
+
+        string clean = raw.Trim();
+
+        if (Settings.Instance.MergeVariants || Settings.Instance.RuinedItems == RuinedHandling.SeparateSection)
+        {
+            clean = TrailingRuinedRegex.Replace(clean, string.Empty).Trim();
+        }
+
+        if (Settings.Instance.MergeVariants)
+        {
+            clean = TrailingFuelRegex.Replace(clean, string.Empty).Trim();
+            clean = TrailingStackCountRegex.Replace(clean, string.Empty).Trim();
+        }
+
+        // Preserve insulated flask contents when filled.
         InsulatedFlask flask = gi.GetComponent<InsulatedFlask>();
         if (flask != null && flask.m_VolumeLitres.ToQuantity(1f) > 0.001f)
         {
             string contents = flask.GetFullnessLabelWithContents();
             if (!string.IsNullOrWhiteSpace(contents))
-                cleanName = $"{cleanName} ({contents.Trim()})";
+                clean = $"{clean} ({contents.Trim()})";
         }
 
-        string key = $"{(int)category}|{cleanName}";
-        return (key, cleanName, category);
+        return clean;
+    }
+
+    private static LedgerCategory ClassifyItem(GearItem gi, string cleanName)
+    {
+        // 1. Weapons & Ammo
+        if (gi.m_GunItem != null ||
+            gi.m_BowItem != null ||
+            gi.m_ArrowItem != null ||
+            gi.m_AmmoItem != null ||
+            gi.m_AmmoCasingItem != null ||
+            gi.m_FlareGunRoundItem != null ||
+            (gi.m_PowderItem != null && cleanName.Contains("Gunpowder", StringComparison.OrdinalIgnoreCase)))
+        {
+            return LedgerCategory.WeaponsAndAmmo;
+        }
+
+        // 2. First Aid (checked before LiquidItem so Antiseptic stays in First Aid)
+        if (gi.m_FirstAidItem != null || gi.m_PurifyWater != null)
+            return LedgerCategory.FirstAid;
+
+        if (gi.m_LiquidItem != null && !IsFuelLiquid(gi.m_LiquidItem))
+            return LedgerCategory.FirstAid;
+
+        // 3. Cooking & Lighting
+        if (gi.m_CookingPotItem != null ||
+            gi.m_KeroseneLampItem != null ||
+            gi.m_FlareItem != null ||
+            gi.m_FlashlightItem != null ||
+            gi.m_TorchItem != null ||
+            cleanName.Contains("Cooking", StringComparison.OrdinalIgnoreCase) ||
+            cleanName.Contains("Recycled Can", StringComparison.OrdinalIgnoreCase))
+        {
+            return LedgerCategory.CookingAndLighting;
+        }
+
+        // 4. Firestarting & Fuel
+        if (gi.m_FireStarterItem != null ||
+            gi.m_FuelSourceItem != null ||
+            gi.m_MatchesItem != null ||
+            (gi.m_LiquidItem != null && IsFuelLiquid(gi.m_LiquidItem)))
+        {
+            return LedgerCategory.FirestartingAndFuel;
+        }
+
+        // 5. Water & Drinks
+        if (gi.m_WaterSupply != null ||
+            gi.GetComponent<InsulatedFlask>() != null ||
+            (gi.m_FoodItem != null && gi.m_FoodItem.m_IsDrink))
+        {
+            return LedgerCategory.WaterAndDrinks;
+        }
+
+        // 6. Food
+        if (gi.m_FoodItem != null)
+            return LedgerCategory.Food;
+
+        // 7. Clothing
+        if (gi.m_ClothingItem != null)
+            return LedgerCategory.Clothing;
+
+        // 8. Tools & Repair
+        if (gi.m_ToolsItem != null ||
+            gi.m_Sharpenable != null ||
+            gi.m_Cleanable != null ||
+            gi.m_SnareItem != null)
+        {
+            return LedgerCategory.ToolsAndRepair;
+        }
+
+        // 9. Hides, Gut & Materials
+        if (gi.m_CharcoalItem != null)
+            return LedgerCategory.HidesAndMaterials;
+
+        GearType fallback = gi.m_GearItemData != null ? gi.m_GearItemData.m_Type : GearType.Other;
+        return fallback switch
+        {
+            GearType.Food => LedgerCategory.Food,
+            GearType.Clothing => LedgerCategory.Clothing,
+            GearType.Material => LedgerCategory.HidesAndMaterials,
+            GearType.Tool => LedgerCategory.ToolsAndRepair,
+            GearType.FirstAid => LedgerCategory.FirstAid,
+            GearType.Firestarting => LedgerCategory.FirestartingAndFuel,
+            _ => LedgerCategory.Other,
+        };
+    }
+
+    private static bool IsFuelLiquid(LiquidItem liquid)
+    {
+        LiquidType type = liquid.LiquidType;
+        if (type == null)
+            return false;
+
+        LiquidType kerosene = LiquidType.GetKerosene();
+        LiquidType whaleOil = LiquidType.GetWhaleOil();
+        return type == kerosene || type == whaleOil;
     }
 
     private static string GetContainerDisplayName(Container container)

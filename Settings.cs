@@ -10,6 +10,27 @@ internal enum ListingLayout
     ByContainer = 2,
 }
 
+internal enum ItemSortMode
+{
+    Alphabetical = 0,
+    QuantityDescending = 1,
+    WeightDescending = 2,
+}
+
+internal enum ItemLineStyle
+{
+    QuantityFirst = 0,
+    Standard = 1,
+    Compact = 2,
+}
+
+internal enum RuinedHandling
+{
+    SeparateSection = 0,
+    KeepInline = 1,
+    Hide = 2,
+}
+
 internal sealed class Settings : JsonModSettings
 {
     public static readonly Settings Instance = new();
@@ -41,16 +62,44 @@ internal sealed class Settings : JsonModSettings
     [Description("Show a brief HUD message when you manually register, rename, or remove a base.")]
     public bool ShowHudNotifications = true;
 
-    [Section("Scanning & Formatting")]
+    [Section("Organization & Formatting")]
     [Name("Itemised Layout")]
     [Description("Combined: totals every item across floor and containers. Containers vs Floor: two sections. By Container: lists each container separately plus floor items.")]
     [Choice("Combined", "Containers vs Floor", "By Container")]
     public ListingLayout Layout = ListingLayout.Combined;
 
     [Name("Group Items by Category")]
-    [Description("Group items under Food & Water, Tools, Firestarting, First Aid, Clothing, Materials, and Other.")]
+    [Description("Group items into Weapons & Ammo, Tools & Repair, Cooking & Lighting, Firestarting & Fuel, Water & Drinks, Food, First Aid, Clothing, Hides & Materials, and Other.")]
     public bool GroupByCategory = true;
 
+    [Name("Sort Items By")]
+    [Description("Order items within each category alphabetically, by highest quantity first, or by heaviest total weight first.")]
+    [Choice("Alphabetical", "Quantity (High to Low)", "Weight (Heavy to Light)")]
+    public ItemSortMode SortMode = ItemSortMode.Alphabetical;
+
+    [Name("Line Formatting Style")]
+    [Description("Quantity First (3x Item), Standard (- Item x3), or Compact (comma-separated per category).")]
+    [Choice("Quantity First (3x Item)", "Standard (- Item x3)", "Compact (Comma-Separated)")]
+    public ItemLineStyle LineStyle = ItemLineStyle.QuantityFirst;
+
+    [Name("Ruined Items")]
+    [Description("Place ruined items in a separate [Ruined] section at the bottom, keep them in normal categories, or hide them.")]
+    [Choice("Separate [Ruined] Section", "Keep in Categories", "Hide Ruined Items")]
+    public RuinedHandling RuinedItems = RuinedHandling.SeparateSection;
+
+    [Name("Show Base Summary Header")]
+    [Description("Display total Water (L), Fuel (L), Food (kcal), and Weight (kg) at the top of each base's ledger.")]
+    public bool ShowSummaryHeader = true;
+
+    [Name("Merge Fuel / Variant Suffixes")]
+    [Description("Combine items with dynamic suffixes (e.g. Storm Lantern 0%/10%/99% Fuel) into one line instead of splitting them.")]
+    public bool MergeVariants = true;
+
+    [Name("Show Item Condition")]
+    [Description("Show average condition % for durable items when scanning.")]
+    public bool ShowCondition = false;
+
+    [Section("Scanning Scope")]
     [Name("Include Loose / Floor Items")]
     [Description("Scan items placed or dropped on floors, shelves, tables, etc.")]
     public bool IncludeLooseItems = true;
@@ -66,10 +115,6 @@ internal sealed class Settings : JsonModSettings
     [Name("Include Corpses")]
     [Description("Include searched corpse containers if you store items in them.")]
     public bool IncludeCorpses = false;
-
-    [Name("Show Item Condition")]
-    [Description("Show average condition % for durable items (e.g. tools, clothing, food) when scanning.")]
-    public bool ShowCondition = false;
 
     [Name("Outdoor Base Scan Radius (Meters)")]
     [Description("Radius around an outdoor base's anchor point to scan for containers and loose items.")]

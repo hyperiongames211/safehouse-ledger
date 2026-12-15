@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>SafehouseLedger</AssemblyName>
     <RootNamespace>SafehouseLedger</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <TldDir Condition="'$(TldDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\TheLongDark</TldDir>
   </PropertyGroup>
