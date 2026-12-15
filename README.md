@@ -14,9 +14,14 @@ Press **`F4`** inside a safehouse (or near an outdoor camp) to open the native n
 ![Naming a base inside Quonset Garage](docs/screenshots/name-base-prompt.jpg)
 
 ### 2. Automatic Itemised Inventory in Journal → General Notes
-Your base's name, region/location, day updated, total item count & weight, and categorized item list are written cleanly into your Journal's **General Notes**:
+Your base's name, region/location, day updated, summary totals, and categorized item list are written cleanly into your Journal's **General Notes**:
 
 ![Itemised base inventory in Journal Notes](docs/screenshots/journal-notes-ledger.jpg)
+
+### 3. Customizable in Mod Settings
+Configure keybinds (`F4` / `F3`), auto-update behavior, layout, sorting, formatting style, and ruined item handling in **Options → Mod Settings → Safehouse Ledger**:
+
+![Safehouse Ledger Mod Settings](docs/screenshots/mod-settings.jpg)
 
 ---
 
