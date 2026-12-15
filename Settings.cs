@@ -17,11 +17,11 @@ internal sealed class Settings : JsonModSettings
     [Section("Controls")]
     [Name("Register / Update Base Key")]
     [Description("Press this key inside a base (or near an outdoor base) to register, rename, and sync it to your Journal Notes.")]
-    public KeyCode RegisterBaseKey = KeyCode.F8;
+    public KeyCode RegisterBaseKey = KeyCode.F4;
 
     [Name("Remove Base Key")]
     [Description("Press this key at a registered base to stop tracking it and remove its section from your Journal Notes.")]
-    public KeyCode RemoveBaseKey = KeyCode.F9;
+    public KeyCode RemoveBaseKey = KeyCode.F3;
 
     [Name("Prompt for Custom Base Name")]
     [Description("If enabled, pressing the Register Base key opens a rename popup pre-filled with the location name. If disabled, it registers immediately using the auto-detected name.")]

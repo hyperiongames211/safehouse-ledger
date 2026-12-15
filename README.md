@@ -9,7 +9,7 @@ Whether you stash gear in lockers, drawers, safes, rock caches, or travois—or 
 ## Screenshots
 
 ### 1. Register & Name Any Base In-Game
-Press **`F8`** inside a safehouse (or near an outdoor camp) to open the native naming prompt pre-filled with the detected location:
+Press **`F4`** inside a safehouse (or near an outdoor camp) to open the native naming prompt pre-filled with the detected location:
 
 ![Naming a base inside Quonset Garage](docs/screenshots/name-base-prompt.jpg)
 
@@ -40,7 +40,7 @@ Your base's name, region/location, day updated, total item count & weight, and c
 
 ### 1. Register a Base
 1. Walk inside a building you use as a base (for example, **Quonset Garage** in **Coastal Highway** or **Camp Office** in **Mystery Lake**), or stand at the center of an outdoor camp/rock cache.
-2. Press **`F8`** (default keybind).
+2. Press **`F4`** (default keybind).
 3. A **Name This Base** dialog appears pre-filled with the current location name. Keep the suggested name or type a custom name (e.g., `Coastal Main Base`), then confirm.
 4. Safehouse Ledger immediately scans the base and writes its section into **Journal → General Notes**.
 
@@ -48,14 +48,14 @@ Your base's name, region/location, day updated, total item count & weight, and c
 Once a base is registered:
 - **Adding or dropping items**: Placing gear on the floor, putting items into lockers, or building a stockpile updates that base's ledger automatically after a short debounce (`0.5s` by default).
 - **Taking, using, or moving items elsewhere**: Removing items from containers/floors, eating/consuming supplies, or carrying loot to another region removes those items from the source base's note. When you drop or store them at another registered base, they appear in that base's note.
-- **Renaming a base**: Press **`F8`** again inside an already-registered base to rename it—the old block in Notes is cleanly replaced with the new name.
+- **Renaming a base**: Press **`F4`** again inside an already-registered base to rename it—the old block in Notes is cleanly replaced with the new name.
 
 ### 3. Remove a Base from Your Notes
-- Stand inside (or near) a registered base and press **`F9`** (default keybind) to stop tracking it and remove its `=== [Base: ...] ===` block from your Journal Notes.
+- Stand inside (or near) a registered base and press **`F3`** (default keybind) to stop tracking it and remove its `=== [Base: ...] ===` block from your Journal Notes.
 
 ### 4. Indoor vs. Outdoor Bases
 - **Indoor scenes** (e.g., Quonset Garage, Camp Office, Trapper's Homestead): Scans the entire interior automatically.
-- **Outdoor bases** (e.g., Mountaineer's Hut, outdoor rock caches, camp sites): Scans within a configurable radius (**35 m** by default) around the anchor point where you pressed `F8`.
+- **Outdoor bases** (e.g., Mountaineer's Hut, outdoor rock caches, camp sites): Scans within a configurable radius (**35 m** by default) around the anchor point where you pressed `F4`.
 
 ---
 
@@ -63,9 +63,9 @@ Once a base is registered:
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| **Register / Update Base Key** | `F8` | Register, rename, or manually sync the base at your current location. |
-| **Remove Base Key** | `F9` | Unregister the current base and remove its block from Notes. |
-| **Prompt for Custom Base Name** | `On` | Shows the rename popup when pressing `F8`. Turn off to register immediately with the auto-detected name. |
+| **Register / Update Base Key** | `F4` | Register, rename, or manually sync the base at your current location. |
+| **Remove Base Key** | `F3` | Unregister the current base and remove its block from Notes. |
+| **Prompt for Custom Base Name** | `On` | Shows the rename popup when pressing `F4`. Turn off to register immediately with the auto-detected name. |
 | **Auto-Update Active Base** | `On` | Automatically refreshes the active base's Notes whenever items change. |
 | **Auto-Update Debounce (Seconds)** | `0.5` | Delay after item changes before rewriting Notes (reduces churn during bulk transfers). |
 | **Show HUD Toast on Manual Update** | `On` | Displays a HUD message when registering, renaming, or removing a base. |
