@@ -1,0 +1,111 @@
+# Safehouse Ledger
+
+**Safehouse Ledger** is a MelonLoader mod for **The Long Dark** that automatically catalogs every base you set up across Great Bear Island and writes a live, itemised inventory directly into your in-game **Journal → General Notes**.
+
+Whether you stash gear in lockers, drawers, safes, rock caches, or travois—or arrange stacks of tools, firewood, food, and water on floors and shelves—**Safehouse Ledger** tracks it all per region and updates automatically whenever you add, remove, move, or consume items.
+
+---
+
+## Screenshots
+
+### 1. Register & Name Any Base In-Game
+Press **`F8`** inside a safehouse (or near an outdoor camp) to open the native naming prompt pre-filled with the detected location:
+
+![Naming a base inside Quonset Garage](docs/screenshots/name-base-prompt.jpg)
+
+### 2. Automatic Itemised Inventory in Journal → General Notes
+Your base's name, region/location, day updated, total item count & weight, and categorized item list are written cleanly into your Journal's **General Notes**:
+
+![Itemised base inventory in Journal Notes](docs/screenshots/journal-notes-ledger.jpg)
+
+---
+
+## Features
+
+- **Containers + Placed / Floor Items**: Scans both searched containers (lockers, cabinets, drawers, fridges, safes, rock caches, travois) and loose/placed gear on floors, tables, and shelves.
+- **Live Automatic Updates**: Whenever you pick up, drop, place, store, take, craft, repair, or consume items at a registered base—or close a container, open your Journal, save, or exit the building—your Notes section refreshes automatically.
+- **Smart Item Aggregation**:
+  - Combines stackable items using unit counts (e.g., sticks, matches, ammunition).
+  - Sums water volumes in liters separated by **Potable** vs **Unsafe** water.
+  - Shows item counts and liters for liquid containers (e.g., Jerry Cans, Lantern Fuel).
+  - Optionally displays average condition percentages.
+- **Multi-Region & Safe for Manual Notes**: Each base is stored inside its own `=== [Base: ...] ===` block, preserving your personal notes and every other region's bases.
+- **No Unsearched Loot Spoilers**: Unopened/unpopulated containers are skipped by default until you search them.
+- **Per-Save Isolation**: Base registrations are stored per save slot (`UserData/SafehouseLedger/bases.json`), so separate survival runs stay cleanly separated.
+- **Long-Notes Support**: Automatically expands the Journal Notes field limit so multi-region inventories are never truncated.
+
+---
+
+## How to Use In-Game
+
+### 1. Register a Base
+1. Walk inside a building you use as a base (for example, **Quonset Garage** in **Coastal Highway** or **Camp Office** in **Mystery Lake**), or stand at the center of an outdoor camp/rock cache.
+2. Press **`F8`** (default keybind).
+3. A **Name This Base** dialog appears pre-filled with the current location name. Keep the suggested name or type a custom name (e.g., `Coastal Main Base`), then confirm.
+4. Safehouse Ledger immediately scans the base and writes its section into **Journal → General Notes**.
+
+### 2. Automatic Syncing as You Play
+Once a base is registered:
+- **Adding or dropping items**: Placing gear on the floor, putting items into lockers, or building a stockpile updates that base's ledger automatically after a short debounce (`0.5s` by default).
+- **Taking, using, or moving items elsewhere**: Removing items from containers/floors, eating/consuming supplies, or carrying loot to another region removes those items from the source base's note. When you drop or store them at another registered base, they appear in that base's note.
+- **Renaming a base**: Press **`F8`** again inside an already-registered base to rename it—the old block in Notes is cleanly replaced with the new name.
+
+### 3. Remove a Base from Your Notes
+- Stand inside (or near) a registered base and press **`F9`** (default keybind) to stop tracking it and remove its `=== [Base: ...] ===` block from your Journal Notes.
+
+### 4. Indoor vs. Outdoor Bases
+- **Indoor scenes** (e.g., Quonset Garage, Camp Office, Trapper's Homestead): Scans the entire interior automatically.
+- **Outdoor bases** (e.g., Mountaineer's Hut, outdoor rock caches, camp sites): Scans within a configurable radius (**35 m** by default) around the anchor point where you pressed `F8`.
+
+---
+
+## Mod Settings (`Options → Mod Settings → Safehouse Ledger`)
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| **Register / Update Base Key** | `F8` | Register, rename, or manually sync the base at your current location. |
+| **Remove Base Key** | `F9` | Unregister the current base and remove its block from Notes. |
+| **Prompt for Custom Base Name** | `On` | Shows the rename popup when pressing `F8`. Turn off to register immediately with the auto-detected name. |
+| **Auto-Update Active Base** | `On` | Automatically refreshes the active base's Notes whenever items change. |
+| **Auto-Update Debounce (Seconds)** | `0.5` | Delay after item changes before rewriting Notes (reduces churn during bulk transfers). |
+| **Show HUD Toast on Manual Update** | `On` | Displays a HUD message when registering, renaming, or removing a base. |
+| **Itemised Layout** | `Combined` | Choose `Combined` (single list), `Containers vs Floor` (two sections), or `By Container` (each locker/container listed separately + floor items). |
+| **Group Items by Category** | `On` | Groups items under `Tools`, `Firestarting`, `First Aid`, `Food & Water`, `Clothing`, `Materials`, and `Other`. |
+| **Include Loose / Floor Items** | `On` | Scans items placed or dropped outside containers. |
+| **Include Containers** | `On` | Scans lockers, drawers, cabinets, safes, rock caches, travois, etc. |
+| **Include Unsearched Containers** | `Off` | When off, unopened containers are skipped so unsearched loot is not spoiled. |
+| **Include Corpses** | `Off` | Include searched corpse containers if you use them for storage. |
+| **Show Item Condition** | `Off` | Appends average condition `%` to durable items. |
+| **Outdoor Base Scan Radius (Meters)** | `35` | Scan radius around an outdoor base's anchor position. |
+
+---
+
+## Requirements & Installation
+
+### Requirements
+- **The Long Dark** (IL2CPP / `net6` build)
+- **MelonLoader** `v0.7.x`
+- **ModSettings** (`Mods/ModSettings.dll`)
+
+### Install
+1. Download `SafehouseLedger.dll` from [Releases](../../releases) (or build from source below).
+2. Copy `SafehouseLedger.dll` into `<TheLongDark>/Mods/SafehouseLedger.dll`.
+3. Launch the game.
+
+---
+
+## Building from Source
+
+Requires the **.NET 6 or .NET 8 SDK** (targets `net6.0`) and a local *The Long Dark* installation with MelonLoader `Il2CppAssemblies` generated (launch the game once with MelonLoader installed).
+
+```powershell
+dotnet build -c Release
+```
+
+If your game is installed in a non-default folder, pass `TldDir`:
+
+```powershell
+dotnet build -c Release -p:TldDir="D:\SteamLibrary\steamapps\common\TheLongDark"
+```
+
+The compiled DLL is output to `bin/Release/SafehouseLedger.dll`.
