@@ -207,15 +207,18 @@ internal static class NotesWriter
         if (items.Count == 0)
             return;
 
-        if (style == ItemLineStyle.Compact)
+        if (!string.IsNullOrEmpty(header))
         {
-            string joined = string.Join(", ", items.Select(i => i.Format(ItemLineStyle.Compact)));
-            sb.AppendLine(string.IsNullOrEmpty(header) ? joined : $"[{header}] {joined}");
-            return;
+            sb.AppendLine();
+            sb.AppendLine($"[{header}]");
+            sb.AppendLine();
         }
 
-        if (!string.IsNullOrEmpty(header))
-            sb.AppendLine($"[{header}]");
+        if (style == ItemLineStyle.Compact)
+        {
+            sb.AppendLine(string.Join(", ", items.Select(i => i.Format(ItemLineStyle.Compact))));
+            return;
+        }
 
         foreach (AggregatedItem item in items)
             sb.AppendLine(item.Format(style));
