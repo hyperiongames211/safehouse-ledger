@@ -2,7 +2,7 @@ using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(SafehouseLedger.SafehouseLedgerMod), "Safehouse Ledger", "1.1.0", "hyperiongames211", "https://github.com/hyperiongames211/safehouse-ledger")]
+[assembly: MelonInfo(typeof(SafehouseLedger.SafehouseLedgerMod), "Safehouse Ledger", "1.1.1", "hyperiongames211", "https://github.com/hyperiongames211/safehouse-ledger")]
 [assembly: MelonGame("Hinterland", "TheLongDark")]
 
 namespace SafehouseLedger;

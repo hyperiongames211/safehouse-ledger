@@ -31,6 +31,13 @@ internal enum RuinedHandling
     Hide = 2,
 }
 
+internal enum ConditionDisplayMode
+{
+    Range = 0,
+    Average = 1,
+    Off = 2,
+}
+
 internal sealed class Settings : JsonModSettings
 {
     public static readonly Settings Instance = new();
@@ -95,9 +102,10 @@ internal sealed class Settings : JsonModSettings
     [Description("Combine items with dynamic suffixes (e.g. Storm Lantern 0%/10%/99% Fuel) into one line instead of splitting them.")]
     public bool MergeVariants = true;
 
-    [Name("Show Item Condition")]
-    [Description("Show average condition % for durable items when scanning.")]
-    public bool ShowCondition = false;
+    [Name("Show Item Condition %")]
+    [Description("Range: shows [84%] or [45%-95%] when stacked items differ. Average: shows [73%]. Off: hides condition %.")]
+    [Choice("Range (45%-95%)", "Average (73%)", "Off")]
+    public ConditionDisplayMode ConditionDisplay = ConditionDisplayMode.Range;
 
     [Section("Scanning Scope")]
     [Name("Include Loose / Floor Items")]

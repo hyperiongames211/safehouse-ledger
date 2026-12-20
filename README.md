@@ -84,7 +84,7 @@ Once a base is registered:
 | **Include Containers** | `On` | Scans lockers, drawers, cabinets, safes, rock caches, travois, etc. |
 | **Include Unsearched Containers** | `Off` | When off, unopened containers are skipped so unsearched loot is not spoiled. |
 | **Include Corpses** | `Off` | Include searched corpse containers if you use them for storage. |
-| **Show Item Condition** | `Off` | Appends average condition `%` to durable items. |
+| **Show Item Condition %** | `Range (45%-95%)` | Show `[84%]` or `[45%-95%]` range, `Average (73%)`, or `Off`. |
 | **Outdoor Base Scan Radius (Meters)** | `35` | Scan radius around an outdoor base's anchor position. |
 
 ---

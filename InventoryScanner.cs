@@ -31,8 +31,10 @@ internal sealed class AggregatedItem
     public float Liters { get; set; }
     public bool HasLiquid { get; set; }
     public float WeightKg { get; set; }
-    public float ConditionSum { get; set; }
+    public int ConditionSum { get; set; }
     public int ConditionCount { get; set; }
+    public int MinConditionPct { get; set; } = 100;
+    public int MaxConditionPct { get; set; } = 0;
 
     public AggregatedItem(string name, LedgerCategory category, bool isWater = false)
     {
@@ -93,24 +95,68 @@ internal sealed class AggregatedItem
 
     private void TrackCondition(GearItem gi)
     {
-        if (!Settings.Instance.ShowCondition)
+        if (Settings.Instance.ConditionDisplay == ConditionDisplayMode.Off)
             return;
+
+        if (!HasMeaningfulCondition(gi))
+            return;
+
+        int pct = Math.Clamp(gi.GetRoundedCondition(), 0, 100);
+        ConditionSum += pct;
+        ConditionCount += 1;
+        if (pct < MinConditionPct)
+            MinConditionPct = pct;
+        if (pct > MaxConditionPct)
+            MaxConditionPct = pct;
+    }
+
+    private static bool HasMeaningfulCondition(GearItem gi)
+    {
+        if (gi.m_WaterSupply != null)
+            return false;
+
+        string withCond = gi.DisplayNameWithCondition;
+        if (!string.IsNullOrEmpty(withCond) && withCond.Contains('%'))
+            return true;
+
+        string invWithCond = gi.GetDisplayNameForInventoryInterfaces();
+        if (!string.IsNullOrEmpty(invWithCond) && invWithCond.Contains('%'))
+            return true;
+
+        if (gi.GetRoundedCondition() < 100)
+            return true;
 
         GearItemData data = gi.m_GearItemData;
-        if (data != null && data.m_ConditionType == ConditionTableType.Unknown)
-            return;
+        if (data != null && (data.m_DailyHPDecay > 0f || data.m_ConditionType != ConditionTableType.Unknown))
+            return true;
 
-        ConditionSum += Mathf.Clamp01(gi.GetNormalizedCondition());
-        ConditionCount += 1;
+        return gi.m_Repairable != null ||
+               gi.m_ToolsItem != null ||
+               gi.m_ClothingItem != null ||
+               gi.m_FoodItem != null ||
+               gi.m_GunItem != null ||
+               gi.m_BowItem != null ||
+               gi.m_KeroseneLampItem != null ||
+               gi.m_Sharpenable != null ||
+               gi.m_Cleanable != null ||
+               gi.m_FirstAidItem != null;
     }
 
     public string Format(ItemLineStyle style)
     {
         string condPart = string.Empty;
-        if (Settings.Instance.ShowCondition && ConditionCount > 0)
+        ConditionDisplayMode condMode = Settings.Instance.ConditionDisplay;
+        if (condMode != ConditionDisplayMode.Off && ConditionCount > 0)
         {
-            int avgPct = Mathf.RoundToInt((ConditionSum / ConditionCount) * 100f);
-            condPart = $" [{avgPct}%]";
+            if (condMode == ConditionDisplayMode.Range && MinConditionPct != MaxConditionPct)
+            {
+                condPart = $" [{MinConditionPct}%-{MaxConditionPct}%]";
+            }
+            else
+            {
+                int avgPct = (int)Math.Round((double)ConditionSum / ConditionCount);
+                condPart = $" [{avgPct}%]";
+            }
         }
 
         if (IsWater)
