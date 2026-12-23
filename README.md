@@ -4,6 +4,8 @@
 
 Whether you stash gear in lockers, drawers, safes, rock caches, or travois—or arrange stacks of tools, firewood, food, and water on floors and shelves—**Safehouse Ledger** tracks it all per region and updates automatically whenever you add, remove, move, or consume items.
 
+It also includes an optional **Container Peek** overlay for registered bases: hover your crosshair over any non-empty drawer, storage locker, cabinet, or **Meat Curing Box** to see a compact dark translucent summary of its contents, weights, and condition `%` without opening it—while empty storage keeps the default game overlay.
+
 ---
 
 ## Screenshots
@@ -18,10 +20,19 @@ Your base's name, region/location, day updated, summary totals, and categorized 
 
 ![Itemised base inventory in Journal Notes](docs/screenshots/journal-notes-ledger.jpg)
 
-### 3. Customizable in Mod Settings
-Configure keybinds (`F4` / `F3`), auto-update behavior, layout, sorting, formatting style, and ruined item handling in **Options → Mod Settings → Safehouse Ledger**:
+### 3. Optional Container Peek Overlay (Registered Bases Only)
+When inside a registered base, hovering your crosshair over a non-empty file cabinet drawer, locker, or Meat Curing Box shows a dark translucent panel with item counts, total weight, and condition `%` (low-condition items highlighted in amber, water in cyan, ruined in red, cured in green). Empty containers keep the default game overlay.
+
+![Container Peek overlay on a File Cabinet drawer](docs/screenshots/container-peek-file-cabinet.jpg)
+
+![Container Peek overlay on a Storage Locker](docs/screenshots/container-peek-locker.jpg)
+
+### 4. Customizable in Mod Settings
+Configure keybinds (`F4` / `F3`), auto-update behavior, layout, sorting, formatting style, ruined item handling, and Container Peek options in **Options → Mod Settings → Safehouse Ledger**:
 
 ![Safehouse Ledger Mod Settings](docs/screenshots/mod-settings.jpg)
+
+![Container Peek Mod Settings](docs/screenshots/container-peek-settings.jpg)
 
 ---
 
@@ -34,6 +45,7 @@ Configure keybinds (`F4` / `F3`), auto-update behavior, layout, sorting, formatt
 - **Ruined Section & Variant Merging**: Separates ruined items into `[Ruined]` at the bottom (or hides/keeps them inline) and merges dynamic fuel/variant suffixes (e.g. Storm Lanterns at 0%/10%/99% fuel) into a single clean line.
 - **Sorting & Formatting Options**: Sort by Alphabetical, Quantity (High → Low), or Weight (Heavy → Light), and format lines as Quantity-First (`3x Hacksaw`), Standard (`- Hacksaw x3`), or Compact (comma-separated per category).
 - **Multi-Region & Safe for Manual Notes**: Each base is stored inside its own `=== [Base: ...] ===` block, preserving your personal notes and every other region's bases.
+- **Optional Container Peek Overlay (Bases Only)**: Inside registered bases, displays a dark translucent contents panel near the crosshair when hovering over non-empty drawers, storage lockers, cabinets, and **Meat Curing Boxes** (including salt levels and curing progress). Can be enabled/disabled or bound to a toggle key in Mod Settings; empty storage keeps the default game overlay.
 - **No Unsearched Loot Spoilers**: Unopened/unpopulated containers are skipped by default until you search them.
 - **Per-Save Isolation**: Base registrations are stored per save slot (`UserData/SafehouseLedger/bases.json`), so separate survival runs stay cleanly separated.
 - **Long-Notes Support**: Automatically expands the Journal Notes field limit so multi-region inventories are never truncated.
@@ -86,6 +98,25 @@ Once a base is registered:
 | **Include Corpses** | `Off` | Include searched corpse containers if you use them for storage. |
 | **Show Item Condition %** | `Range (45%-95%)` | Show `[84%]` or `[45%-95%]` range, `Average (73%)`, or `Off`. |
 | **Outdoor Base Scan Radius (Meters)** | `35` | Scan radius around an outdoor base's anchor position. |
+
+#### Container Peek (Registered Bases Only)
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| **Enable Container Peek Overlay** | `On` | Shows a dark translucent contents panel near the crosshair for non-empty storage inside registered bases. Empty storage keeps the default overlay. |
+| **Toggle Container Peek Key** | `None` | Optional hotkey to toggle the overlay on or off during gameplay. |
+| **Include Meat Curing Boxes** | `On` | Shows contents, salt level, and curing progress on Meat Curing Boxes inside registered bases. |
+| **Hide Default Hover Text** | `Off` | Hides the game's duplicate hover text while the Container Peek panel is shown (never hides for empty/hidden storage). |
+| **Panel Position** | `Right of Crosshair` | Anchor relative to the crosshair (`Right of Crosshair`, `Below Crosshair`, or `Left of Crosshair`). |
+| **Horizontal / Vertical Offset** | `110` / `0` | Fine-tune panel offset in pixels (scaled automatically from 1080p). |
+| **Panel Width / Font Size** | `310` / `14` | Adjust panel width and text size (scaled automatically from 1080p). |
+| **Background Opacity** | `0.80` | Adjust darkness/opacity of the panel background. |
+| **Max Visible Items** | `12` | Maximum rows shown before summarizing extras as `+N more`. |
+| **Show Container Header / Total Weight** | `On` / `On` | Toggle the container title row and combined weight display. |
+| **Color-Code Items** | `On` | Tint water cyan, low-condition (`<40%`) amber, ruined red, cured soft green, and salt icy blue-white. |
+| **Show Unsearched / Locked / Corpses** | `Off` / `Off` / `Off` | Spoiler toggles for unopened containers, locked containers, and searched corpses inside registered bases. |
+
+Container Peek also reuses your existing **Show Item Condition %**, **Merge Fuel / Variant Suffixes**, **Sort Items By**, and **Ruined Items** settings.
 
 ---
 

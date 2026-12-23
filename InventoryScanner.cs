@@ -110,7 +110,7 @@ internal sealed class AggregatedItem
             MaxConditionPct = pct;
     }
 
-    private static bool HasMeaningfulCondition(GearItem gi)
+    internal static bool HasMeaningfulCondition(GearItem gi)
     {
         if (gi.m_WaterSupply != null)
             return false;
@@ -463,7 +463,7 @@ internal static class InventoryScanner
         return (key, cleanName, category, false);
     }
 
-    private static string ResolveCleanItemName(GearItem gi)
+    internal static string ResolveCleanItemName(GearItem gi)
     {
         string raw = null;
         if (Settings.Instance.MergeVariants)
@@ -596,7 +596,7 @@ internal static class InventoryScanner
         return type == kerosene || type == whaleOil;
     }
 
-    private static string GetContainerDisplayName(Container container)
+    internal static string GetContainerDisplayName(Container container)
     {
         string name = container.LocalizedDisplayName?.Text();
         if (!string.IsNullOrWhiteSpace(name))

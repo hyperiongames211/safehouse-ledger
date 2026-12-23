@@ -38,6 +38,13 @@ internal enum ConditionDisplayMode
     Off = 2,
 }
 
+internal enum PeekPanelAnchor
+{
+    RightOfCrosshair = 0,
+    BelowCrosshair = 1,
+    LeftOfCrosshair = 2,
+}
+
 internal sealed class Settings : JsonModSettings
 {
     public static readonly Settings Instance = new();
@@ -129,6 +136,82 @@ internal sealed class Settings : JsonModSettings
     [Slider(10f, 100f, 19)]
     public float OutdoorScanRadius = 35f;
 
+    [Section("Container Peek (Registered Bases Only)")]
+    [Name("Enable Container Peek Overlay")]
+    [Description("When inside a registered base, show a dark translucent contents panel near the crosshair for non-empty drawers, lockers, storage containers, and meat curing boxes. Empty storage keeps the default overlay.")]
+    public bool EnableContainerPeek = true;
+
+    [Name("Toggle Container Peek Key")]
+    [Description("Optional hotkey to toggle the Container Peek overlay on or off during gameplay. Set to None to disable.")]
+    public KeyCode ContainerPeekToggleKey = KeyCode.None;
+
+    [Name("Include Meat Curing Boxes")]
+    [Description("Show contents, salt level, and curing progress when hovering over a non-empty Meat Curing Box inside a registered base.")]
+    public bool PeekIncludeCuringBoxes = true;
+
+    [Name("Hide Default Hover Text")]
+    [Description("When the Container Peek panel is shown for non-empty storage, hide the game's duplicate hover text. Empty and hidden storage always keep the default overlay.")]
+    public bool PeekHideNativePrompt = false;
+
+    [Name("Panel Position")]
+    [Description("Where to anchor the overlay relative to the crosshair.")]
+    [Choice("Right of Crosshair", "Below Crosshair", "Left of Crosshair")]
+    public PeekPanelAnchor PeekAnchor = PeekPanelAnchor.RightOfCrosshair;
+
+    [Name("Horizontal Offset (px @ 1080p)")]
+    [Description("Horizontal offset from the crosshair (scaled automatically to your screen resolution).")]
+    [Slider(-200f, 300f, 100)]
+    public float PeekOffsetX = 110f;
+
+    [Name("Vertical Offset (px @ 1080p)")]
+    [Description("Vertical offset from the crosshair (scaled automatically to your screen resolution).")]
+    [Slider(-200f, 300f, 100)]
+    public float PeekOffsetY = 0f;
+
+    [Name("Panel Width (px @ 1080p)")]
+    [Description("Width of the translucent contents panel.")]
+    [Slider(220f, 480f, 52)]
+    public float PeekPanelWidth = 310f;
+
+    [Name("Font Size (px @ 1080p)")]
+    [Description("Text size inside the overlay panel.")]
+    [Slider(11, 22)]
+    public int PeekFontSize = 14;
+
+    [Name("Background Opacity")]
+    [Description("How dark/opaque the panel background is.")]
+    [Slider(0.40f, 0.96f, 28)]
+    public float PeekBackgroundOpacity = 0.80f;
+
+    [Name("Max Visible Items")]
+    [Description("Maximum number of rows shown before displaying a '+N more' summary line.")]
+    [Slider(3, 30)]
+    public int PeekMaxVisibleItems = 12;
+
+    [Name("Show Container Header")]
+    [Description("Show the container name and item/weight summary at the top of the panel.")]
+    public bool PeekShowHeader = true;
+
+    [Name("Show Total Weight")]
+    [Description("Show combined item weight in the container header.")]
+    public bool PeekShowTotalWeight = true;
+
+    [Name("Color-Code Items")]
+    [Description("Tint water cyan, low-condition items (<40%) amber, ruined items muted red, cured items soft green, and salt icy blue-white.")]
+    public bool PeekColorCodeItems = true;
+
+    [Name("Show Unsearched Containers")]
+    [Description("Disabled by default so unopened loot in a base is not spoiled.")]
+    public bool PeekIncludeUnsearched = false;
+
+    [Name("Show Locked Containers")]
+    [Description("Disabled by default so locked containers keep their normal prompt until unlocked.")]
+    public bool PeekIncludeLocked = false;
+
+    [Name("Include Corpses")]
+    [Description("Also show the overlay for searched corpse containers inside a registered base.")]
+    public bool PeekIncludeCorpses = false;
+
     public static void Initialize()
     {
         Instance.AddToModSettings("Safehouse Ledger");
@@ -137,6 +220,7 @@ internal sealed class Settings : JsonModSettings
     protected override void OnConfirm()
     {
         base.OnConfirm();
+        SafehouseLedgerMod.MarkPeekDirty();
         SafehouseLedgerMod.RequestActiveBaseRefresh(immediate: true);
     }
 }

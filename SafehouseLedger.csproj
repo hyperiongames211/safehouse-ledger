@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>SafehouseLedger</AssemblyName>
     <RootNamespace>SafehouseLedger</RootNamespace>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <TldDir Condition="'$(TldDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\TheLongDark</TldDir>
   </PropertyGroup>
@@ -46,8 +46,16 @@
       <HintPath>$(TldDir)\MelonLoader\Il2CppAssemblies\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>$(TldDir)\MelonLoader\Il2CppAssemblies\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.InputLegacyModule">
       <HintPath>$(TldDir)\MelonLoader\Il2CppAssemblies\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>$(TldDir)\MelonLoader\Il2CppAssemblies\UnityEngine.TextRenderingModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="ModSettings">

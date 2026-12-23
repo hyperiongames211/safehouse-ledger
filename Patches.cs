@@ -10,6 +10,8 @@ internal static class Patches
 {
     private static void MarkDirtyIfAuto()
     {
+        SafehouseLedgerMod.MarkPeekDirty();
+
         if (!Settings.Instance.AutoUpdate || SafehouseLedgerMod.IsLoadingScene)
             return;
 
@@ -35,6 +37,30 @@ internal static class Patches
     [HarmonyPatch(typeof(Container), nameof(Container.MarkAsInspected))]
     [HarmonyPostfix]
     private static void Container_MarkAsInspected_Postfix() => MarkDirtyIfAuto();
+
+    [HarmonyPatch(typeof(CuringStorage), nameof(CuringStorage.AddItem))]
+    [HarmonyPostfix]
+    private static void CuringStorage_AddItem_Postfix() => SafehouseLedgerMod.MarkPeekDirty();
+
+    [HarmonyPatch(typeof(CuringStorage), nameof(CuringStorage.RemoveItem))]
+    [HarmonyPostfix]
+    private static void CuringStorage_RemoveItem_Postfix() => SafehouseLedgerMod.MarkPeekDirty();
+
+    [HarmonyPatch(typeof(CuringStorage), nameof(CuringStorage.CloseCuringStorage))]
+    [HarmonyPostfix]
+    private static void CuringStorage_CloseCuringStorage_Postfix() => SafehouseLedgerMod.MarkPeekDirty();
+
+    [HarmonyPatch(typeof(PlayerManager), nameof(PlayerManager.GetInteractiveObjectHoverText))]
+    [HarmonyPostfix]
+    private static void PlayerManager_GetInteractiveObjectHoverText_Postfix(ref string __result)
+    {
+        if (Settings.Instance.EnableContainerPeek &&
+            Settings.Instance.PeekHideNativePrompt &&
+            SafehouseLedgerMod.IsPeekOverlayActive)
+        {
+            __result = string.Empty;
+        }
+    }
 
     [HarmonyPatch(typeof(Panel_Container), nameof(Panel_Container.Enable), new[] { typeof(bool) })]
     [HarmonyPostfix]
